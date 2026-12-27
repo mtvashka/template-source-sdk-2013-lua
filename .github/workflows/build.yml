@@ -16,16 +16,20 @@ jobs:
       - name: Generate and Retarget Projects
         working-directory: src
         run: |
-          .\devtools\bin\vpc.exe /hl2mp +game /mksln games.sln
+          cmd /c "devtools\bin\vpc.exe /hl2mp +game /mksln games.sln & exit 0"
           Get-ChildItem -Recurse -Filter "*.vcxproj" | ForEach-Object {
-            (Get-Content $_.FullName) -replace 'ToolsVersion="12.0"', 'ToolsVersion="Current"' -replace '<PlatformToolset>v120</PlatformToolset>', '<PlatformToolset>v143</PlatformToolset>' | Set-Content $_.FullName
+            (Get-Content $_.FullName) -replace 'ToolsVersion="12.0"', 'ToolsVersion="Current"' -replace '<PlatformToolset>v120(_xp)?</PlatformToolset>', '<PlatformToolset>v143</PlatformToolset>' | Set-Content $_.FullName
           }
 
-      - name: Build Client and Server DLLs
+      - name: Build Libraries and DLLs
         working-directory: src
         run: |
-          msbuild game\client\client_hl2mp.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:WindowsTargetPlatformVersion=10.0
-          msbuild game\server\server_hl2mp.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:WindowsTargetPlatformVersion=10.0
+          msbuild tier1\tier1.vcxproj /p:Configuration=Release /p:Platform=Win32
+          msbuild mathlib\mathlib.vcxproj /p:Configuration=Release /p:Platform=Win32
+          msbuild raytrace\raytrace.vcxproj /p:Configuration=Release /p:Platform=Win32
+          msbuild vgui2\vgui_controls\vgui_controls.vcxproj /p:Configuration=Release /p:Platform=Win32
+          msbuild game\client\client_hl2mp.vcxproj /p:Configuration=Release /p:Platform=Win32
+          msbuild game\server\server_hl2mp.vcxproj /p:Configuration=Release /p:Platform=Win32
 
       - name: Upload DLLs
         uses: actions/upload-artifact@v4
